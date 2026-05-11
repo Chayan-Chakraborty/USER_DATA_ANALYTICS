@@ -1,0 +1,51 @@
+version: "3.9"
+
+services:
+  tidb:
+    image: pingcap/tidb:latest
+    container_name: analytics-tidb
+    ports:
+      - "4000:4000"   # MySQL protocol
+      - "10080:10080" # status
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: analytics-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: analytics-backend
+    depends_on: [redis]
+    environment:
+      # Connect to MySQL running on the host machine.
+      SPRING_DATASOURCE_URL: jdbc:mysql://host.docker.internal:3306/data_warehouse?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: Chayan@1340
+      SPRING_REDIS_HOST: redis
+      APP_SSH_ENABLED: "false"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: analytics-frontend
+    depends_on: [backend]
+    environment:
+      VITE_API_BASE_URL: http://localhost:8080/api
+    ports:
+      - "5173:80"
+    restart: unless-stopped
+
+  ml-service:
+    build: ./ml-service
+    container_name: analytics-ml
+    ports:
+      - "8001:8001"
+    restart: unless-stopped

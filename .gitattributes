@@ -1,0 +1,14 @@
+# Git Attributes — normalize line endings across OSes
+* text=auto eol=lf
+
+# Treat binaries as binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.xlsx binary
+*.xls  binary
+*.pdf  binary
+*.jar  binary
+*.zip  binary

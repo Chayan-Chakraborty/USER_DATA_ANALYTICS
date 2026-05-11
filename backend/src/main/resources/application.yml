@@ -1,0 +1,92 @@
+spring:
+  application:
+    name: event-analytics
+  datasource:
+    # When SSH tunnel is enabled, set the host to localhost and the port to ${app.ssh.local-port}.
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/data_warehouse?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:Chayan@1340}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 5000
+  # ────────────────────────────────────────────────────────────────
+  # SCHEMA POLICY — read-only, never create or alter any schema.
+  # ────────────────────────────────────────────────────────────────
+  jpa:
+    hibernate:
+      ddl-auto: none          # never CREATE/ALTER/DROP via Hibernate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        hbm2ddl.auto: none
+        jdbc.batch_size: 50
+        order_inserts: true
+        order_updates: true
+    open-in-view: false
+    defer-datasource-initialization: false
+  sql:
+    init:
+      mode: never              # disable schema.sql / data.sql execution
+  data:
+    redis:
+      host: ${SPRING_REDIS_HOST:localhost}
+      port: 6379
+  cache:
+    type: redis
+    redis:
+      time-to-live: 300000   # 5 min default
+
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+  compression:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+
+app:
+  security:
+    jwt-secret: ${JWT_SECRET:change-me-in-production-this-is-a-256-bit-secret-key-1234567890}
+    jwt-expiration-minutes: 720
+  flowmap:
+    excel-path: classpath:CleverTap_Event_Hierarchy.xlsx
+  cors:
+    allowed-origins: http://localhost:5173,http://localhost:3000
+  # ────────────────────────────────────────────────────────────────
+  # SSH tunnel — set app.ssh.enabled=true (or APP_SSH_ENABLED=true)
+  # to forward a local port to the remote DB through a bastion host.
+  # JDBC URL must then point at localhost:${app.ssh.local-port}.
+  # ────────────────────────────────────────────────────────────────
+  ssh:
+    enabled: ${APP_SSH_ENABLED:false}
+    host: ${APP_SSH_HOST:1.tcp.in.ngrok.io}
+    port: ${APP_SSH_PORT:20152}
+    user: ${APP_SSH_USER:stage-server}
+    # Provide ONE of: private-key (path) [+ passphrase] OR password.
+    private-key: ${APP_SSH_PRIVATE_KEY:}
+    passphrase:  ${APP_SSH_PASSPHRASE:}
+    password:    ${APP_SSH_PASSWORD:}
+    # Local forwarded port used by JDBC URL.
+    local-port:  ${APP_SSH_LOCAL_PORT:4000}
+    # Remote DB endpoint reachable from the bastion.
+    remote-host: ${APP_SSH_REMOTE_HOST:tidb.internal}
+    remote-port: ${APP_SSH_REMOTE_PORT:4000}
+    strict-host-key-checking: ${APP_SSH_STRICT_HOST_KEY_CHECKING:false}
+    known-hosts: ${APP_SSH_KNOWN_HOSTS:}
+
+logging:
+  level:
+    com.analytics: INFO
+    org.hibernate.SQL: INFO
+    org.springframework.cache: DEBUG
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"
